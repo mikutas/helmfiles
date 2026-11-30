@@ -1,2 +1,3 @@
 args:
   - --kubelet-insecure-tls
+# kyverno Job Summary の確認用（merge 前に戻す）
