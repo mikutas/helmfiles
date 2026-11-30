@@ -69,6 +69,9 @@ jobs:
           --detailed-results \
           --resource ${{ inputs.artifact-dl-path }} || true
 
+      # --policy-report の出力から、レポート（1行の JSON）だけを抜き出す。
+      # kyverno は Mutation などの表示を改行なしで出し、レポートが同じ行につながることがあるので、
+      # 行頭ではなくレポートの先頭から行末までを取る
       - name: kyverno apply (json)
         env:
           ARTIFACT_DL_PATH: ${{ inputs.artifact-dl-path }}
@@ -80,7 +83,7 @@ jobs:
           --output-format json \
           -o mutated-generated/ \
           --resource ${{ env.ARTIFACT_DL_PATH }} | \
-          sed 's/Mutation:\|Mutation has been applied successfully.//' | \
+          grep -oE '\{"kind":"(Cluster)?Report".*' | \
           tee /tmp/policy-report.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -97,27 +100,13 @@ jobs:
           --policy-report \
           --output-format json \
           --output-dir /tmp/mutated-generated-main \
-          --resource .manifest-main > /tmp/policy-report-main.json || true
+          --resource .manifest-main | \
+          grep -oE '\{"kind":"(Cluster)?Report".*' > /tmp/policy-report-main.json || true
 
-      # レポートは1行の JSON で出る。kyverno は Mutation などの表示を改行なしで出し、
-      # 次の JSON と同じ行につながることがあるので、レポートの先頭から行末までを抜き出す
       - name: Job Summary
         env:
           CHANGED_DIR: ${{ inputs.changed-dir }}
         run: |
-          extract() { grep -oE '\{"kind":"(Cluster)?Report".*' "$1" || true; }
-          extract /tmp/policy-report.json > /tmp/pr.jsonl
-          extract /tmp/policy-report-main.json > /tmp/main.jsonl
-          if [ ! -s /tmp/pr.jsonl ]; then
-            echo "## Kyverno: $CHANGED_DIR" >> "$GITHUB_STEP_SUMMARY"
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "レポートが出なかった（当たるリソースがないか、kyverno apply (json) が失敗した）。ログを見る。" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          base_note=""
-          if [ ! -s /tmp/main.jsonl ]; then
-            base_note="main のレポートがないので、すべての違反を「PR で増えた違反」に入れている。"
-          fi
-          jq -n -r --arg dir "$CHANGED_DIR" --arg note "$base_note" \
-            --slurpfile pr /tmp/pr.jsonl --slurpfile base /tmp/main.jsonl \
+          jq -n -r --arg dir "$CHANGED_DIR" \
+            --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
             -f .github/kyverno-summary.jq >> "$GITHUB_STEP_SUMMARY"
