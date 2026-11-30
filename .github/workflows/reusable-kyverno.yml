@@ -37,6 +37,11 @@ jobs:
           name: ${{ steps.replace-slash.outputs.name }}
           path: ${{ inputs.artifact-dl-path }}
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ steps.replace-slash.outputs.name }}_main
+          path: .manifest-main
+
       - name: Show policy patches
         run: |
           cp -r policies /tmp/policies-unpatched
@@ -84,30 +89,53 @@ jobs:
           path: |
             /tmp/policy-report.json
 
-      - name: Reviewdog
-        env:
-          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: kyverno apply (json, main)
         run: |
-          cat /tmp/policy-report.json | jq '[.results[] | select(.result!="pass" and .result!="skip")]' | jq '
-          {
-            source: { name: "Kyverno", url: "https://kyverno.io/" },
-            diagnostics: . | map(
-            {
-              message: ("[Policy: " + .policy + "] " + .message),
-              location: {
-                path: (.resources[0].kind + "/" + .resources[0].name),
-                range: {
-                  start: { line: 1 }
-                }
-              },
-              severity: (
-                if .result == "fail" then "ERROR"
-                elif .result == "warn" then "WARNING"
-                else "INFO"
-                end
-              )
-            })
-          }
-          ' > report.rdjson
-          # reviewdogは基本的に終了コード0だが GitHub limitation for annotation が発生した場合1になるため、|| trueを付ける
-          cat report.rdjson | reviewdog -name kyverno -f=rdjson -filter-mode=nofilter -reporter=github-pr-annotations || true
+          kyverno apply \
+          .policies/kyverno-policies.yaml \
+          --continue-on-fail \
+          --policy-report \
+          --output-format json \
+          --resource .manifest-main > /tmp/policy-report-main.json || true
+
+      - name: Job Summary
+        env:
+          CHANGED_DIR: ${{ inputs.changed-dir }}
+        run: |
+          # レポートは1行の JSON で出るので、それ以外の行（Mutation の表示など）は落とす
+          grep '^{' /tmp/policy-report.json > /tmp/pr.jsonl || true
+          grep '^{' /tmp/policy-report-main.json > /tmp/main.jsonl || true
+          if [ ! -s /tmp/pr.jsonl ]; then
+            echo "## Kyverno: $CHANGED_DIR" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "レポートの JSON を読めなかった。kyverno apply (json) のログを見る。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          jq -n -r --arg dir "$CHANGED_DIR" \
+            --slurpfile pr /tmp/pr.jsonl --slurpfile base /tmp/main.jsonl '
+          def viol: [.[] | .results[]? | select(.result == "fail" or .result == "warn" or .result == "error")];
+          def key: [.policy, (.rule // ""), .resources[0].kind, (.resources[0].namespace // ""), .resources[0].name] | join("|");
+          def esc: tostring | gsub("\\|"; "\\|") | gsub("\n"; " ");
+          def row: "| \(.result) | \(.resources[0].kind) \(.resources[0].namespace // "-")/\(.resources[0].name) | \(.policy) | \(.message | esc) |";
+          def table: if length == 0 then "なし" else
+            ("| 結果 | リソース | ポリシー | メッセージ |", "|---|---|---|---|",
+             (sort_by(.resources[0].namespace // "", .resources[0].kind, .resources[0].name, .policy)[] | row))
+            end;
+          ($base | viol | map(key)) as $basekeys
+          | ($pr | viol) as $all
+          | ($all | map(select(key as $k | $basekeys | index($k) | not))) as $new
+          | ($all | map(select(key as $k | $basekeys | index($k)))) as $old
+          | "## Kyverno: \($dir)",
+            "",
+            "PR で増えた違反 \($new | length) 件、前からある違反 \($old | length) 件",
+            "",
+            "### PR で増えた違反",
+            "",
+            ($new | table),
+            "",
+            "<details><summary>前からある違反（\($old | length) 件）</summary>",
+            "",
+            ($old | table),
+            "",
+            "</details>"
+          ' >> "$GITHUB_STEP_SUMMARY"
