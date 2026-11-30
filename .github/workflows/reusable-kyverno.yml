@@ -96,21 +96,28 @@ jobs:
           --continue-on-fail \
           --policy-report \
           --output-format json \
+          --output-dir /tmp/mutated-generated-main \
           --resource .manifest-main > /tmp/policy-report-main.json || true
 
       - name: Job Summary
         env:
           CHANGED_DIR: ${{ inputs.changed-dir }}
         run: |
-          # レポートは1行の JSON で出るので、それ以外の行（Mutation の表示など）は落とす
-          grep '^{' /tmp/policy-report.json > /tmp/pr.jsonl || true
-          grep '^{' /tmp/policy-report-main.json > /tmp/main.jsonl || true
+          # レポートは1行の JSON で出る。kyverno は Mutation などの表示を改行なしで出し、
+          # 次の JSON と同じ行につながることがあるので、レポートの先頭から行末までを抜き出す
+          extract() { grep -oE '\{"kind":"(Cluster)?Report".*' "$1" || true; }
+          extract /tmp/policy-report.json > /tmp/pr.jsonl
+          extract /tmp/policy-report-main.json > /tmp/main.jsonl
           if [ ! -s /tmp/pr.jsonl ]; then
             echo "## Kyverno: $CHANGED_DIR" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "レポートの JSON を読めなかった。kyverno apply (json) のログを見る。" >> "$GITHUB_STEP_SUMMARY"
+            echo "レポートが出なかった（当たるリソースがないか、kyverno apply (json) が失敗した）。ログを見る。" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          jq -n -r --arg dir "$CHANGED_DIR" \
+          base_note=""
+          if [ ! -s /tmp/main.jsonl ]; then
+            base_note="main のレポートがないので、すべての違反を「PR で増えた違反」に入れている。"
+          fi
+          jq -n -r --arg dir "$CHANGED_DIR" --arg note "$base_note" \
             --slurpfile pr /tmp/pr.jsonl --slurpfile base /tmp/main.jsonl \
             -f .github/kyverno-summary.jq >> "$GITHUB_STEP_SUMMARY"
