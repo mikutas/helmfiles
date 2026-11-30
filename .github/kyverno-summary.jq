@@ -6,9 +6,9 @@
 
 def viol: [.[] | .results[]? | select(.result == "fail" or .result == "warn" or .result == "error")];
 # message も含める。同じポリシー・リソースでも、違反の中身が変われば「PR で増えた違反」に出す
-def key: [.policy, (.rule // ""), .resources[0].kind, (.resources[0].namespace // ""), .resources[0].name, (.message // "")] | join("|");
+def key: .resources[0] as $r | [.policy, (.rule // ""), $r.kind, ($r.namespace // ""), $r.name, (.message // "")] | join("|");
 def esc: tostring | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\|"; "\\|") | gsub("\n"; " ");
-def row: "| \(.result) | \(.resources[0].kind) \(.resources[0].namespace // "-")/\(.resources[0].name) | \(.policy) | \(.message | esc) |";
+def row: .resources[0] as $r | "| \(.result) | \($r.kind) \($r.namespace // "-")/\($r.name) | \(.policy) | \(.message | esc) |";
 def table: if length == 0 then "なし" else
   ("| 結果 | リソース | ポリシー | メッセージ |", "|---|---|---|---|",
    (sort_by(.resources[0].namespace // "", .resources[0].kind, .resources[0].name, .policy)[] | row))
@@ -20,8 +20,8 @@ if ($pr | length) == 0 then
 else
 ($base | viol | map(key)) as $basekeys
 | ($pr | viol) as $all
-| ($all | map(select(key as $k | $basekeys | index($k) | not))) as $new
-| ($all | map(select(key as $k | $basekeys | index($k)))) as $old
+| ($all | map(select(key | IN($basekeys[]) | not))) as $new
+| ($all | map(select(key | IN($basekeys[])))) as $old
 | "## Kyverno: \($dir)",
   "",
   "PR で増えた違反 \($new | length) 件、前からある違反 \($old | length) 件",

@@ -81,7 +81,7 @@ jobs:
           --continue-on-fail \
           --policy-report \
           --output-format json \
-          -o mutated-generated/ \
+          --output-dir /tmp/mutated-generated \
           --resource ${{ env.ARTIFACT_DL_PATH }} | \
           grep -oE '\{"kind":"(Cluster)?Report".*' | \
           tee /tmp/policy-report.json
