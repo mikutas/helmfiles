@@ -110,3 +110,13 @@ jobs:
           jq -n -r --arg dir "$CHANGED_DIR" \
             --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
             -f .github/kyverno-summary.jq >> "$GITHUB_STEP_SUMMARY"
+
+      # PR で増えた違反を ::warning:: で出し、check run の注釈にする。
+      # 注釈は PR の画面と API（check-runs/{id}/annotations）で読める。アーティファクトを取れない環境から違反を読むため
+      - name: Annotate new violations
+        env:
+          CHANGED_DIR: ${{ inputs.changed-dir }}
+        run: |
+          jq -n -r --arg dir "$CHANGED_DIR" --arg format annotations \
+            --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
+            -f .github/kyverno-summary.jq
