@@ -1,10 +1,11 @@
 # reusable-kyverno.yml の「Report to check run」用。kyverno apply --policy-report --output-format json の出力を、
 # PR で増えた違反と前からある違反に分けて、check run の本文にする。
 # 既定では Markdown の表（output.summary 用。人が画面で読む）を出す。
-# PR 側のレポートがなければその旨だけを、main 側がなければ注記を出す。
+# Markdown では、PR 側のレポートがなければその旨だけを、main 側がなければ注記を出す。
 # --arg format json を足すと、同じ分け方の違反を、加工しない JSON（output.text 用。エージェントが API で読む）で出す。
-# 形は {dir, report, base_report, new_count, old_count, new, old}。text も 65535 字までなので、
-# 60000 字を超えるなら old を、まだ超えるなら new も省き（null にし）、件数だけを残す。
+# 形は {dir, report, base_report, new_count, old_count, new, old}。PR 側のレポートがなければ {dir, report: false} だけ、
+# main 側がなければ base_report が false。text も 65535 字までなので、UTF-8 で 60000 バイトを超えるなら
+# old を、まだ超えるなら new も省き（null にし）、件数だけを残す。
 # 入力：--arg dir（変更したディレクトリ）、--slurpfile pr（PR の描画結果のレポート）、--slurpfile base（main の描画結果のレポート）
 # 手元で試す：jq -n -r --arg dir apps/x --slurpfile pr pr.json --slurpfile base main.json [--arg format json] -f .github/kyverno-summary.jq
 
@@ -17,7 +18,7 @@ def table: if length == 0 then "なし" else
   ("| 結果 | リソース | ポリシー | メッセージ |", "|---|---|---|---|",
    (sort_by(.resources[0].namespace // "", .resources[0].kind, .resources[0].name, .policy)[] | row))
   end;
-def fit: if (tojson | length) <= 60000 then . else .old = null | if (tojson | length) <= 60000 then . else .new = null end end;
+def fit: if (tojson | utf8bytelength) <= 60000 then . else .old = null | if (tojson | utf8bytelength) <= 60000 then . else .new = null end end;
 ($ARGS.named.format // "markdown") as $format |
 if $format == "json" then
   if ($pr | length) == 0 then {dir: $dir, report: false} | tojson else
