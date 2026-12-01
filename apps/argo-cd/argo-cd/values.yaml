@@ -1,4 +1,58 @@
 fullnameOverride: argo-cd
+# kyverno のポリシー（require-requests-limits、require-pod-probes）に合わせ、全コンポーネントに
+# requests と memory の limits、probe を置く。値は kind 向けの初期値で、実測に基づくものではない。
+# CPU の limits はポリシーが求めないので置かない
+applicationSet:
+  livenessProbe:
+    enabled: true
+  readinessProbe:
+    enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+dex:
+  livenessProbe:
+    enabled: true
+  readinessProbe:
+    enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+notifications:
+  livenessProbe:
+    enabled: true
+  readinessProbe:
+    enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+redis:
+  livenessProbe:
+    enabled: true
+  readinessProbe:
+    enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
 configs:
   cm:
     # https://dexidp.io/docs/connectors/github/
@@ -63,6 +117,12 @@ configs:
 redisSecretInit:
   enabled: false
 repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
   extraContainers:
     - command:
         - /var/run/argocd/argocd-cmp-server
@@ -73,7 +133,21 @@ repoServer:
           value: /helm-working-dir
       image: ghcr.io/helmfile/helmfile:v1.8.6
       name: my-plugin
+      # CMP サーバーのソケットができていれば、要求を受けられる状態とみなす
+      readinessProbe:
+        exec:
+          command:
+            - test
+            - -S
+            - /home/argocd/cmp-server/plugins/helmfile.sock
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
       securityContext:
+        readOnlyRootFilesystem: true
         runAsNonRoot: true
         runAsUser: 999
       volumeMounts:
@@ -86,13 +160,32 @@ repoServer:
           subPath: helmfile.yaml
         - mountPath: /helm-working-dir
           name: helm-working-dir
+        # CMP サーバーはリポジトリのファイルを /tmp/_cmp_server に展開する。ルートを読み取り専用にするので emptyDir を当てる。
+        # repo-server と同じ /tmp は当てない（Argo CD の手順が、パストラバーサル対策として分けるよう勧めている）
+        - mountPath: /tmp
+          name: cmp-tmp
   volumes:
     - configMap:
         name: argocd-cmp-cm
       name: my-plugin-config
+    - emptyDir: {}
+      name: cmp-tmp
 server:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
   extensions:
     enabled: true
+    # 拡張をダウンロードして展開する init コンテナ（extension-installer）の resources
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 64Mi
     extensionList:
       - name: rollout-extension
         env:
