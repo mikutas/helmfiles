@@ -4,6 +4,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: {{ $name }}-smoke-test
+  namespace: {{ .Release.Namespace }}
   labels:
     {{- include "analysis-demo.labels" . | nindent 4 }}
   annotations:
@@ -16,6 +17,7 @@ apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
   name: {{ $name }}-smoke-test
+  namespace: {{ .Release.Namespace }}
   labels:
     {{- include "analysis-demo.labels" . | nindent 4 }}
 spec:

@@ -4,6 +4,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: {{ include "analysis-demo.podinfoName" $ }}-{{ $suffix }}
+  namespace: {{ $.Release.Namespace }}
   labels:
     {{- include "analysis-demo.labels" $ | nindent 4 }}
 spec:

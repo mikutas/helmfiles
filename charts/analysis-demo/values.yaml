@@ -10,7 +10,7 @@ service:
 smokeTest:
   mode: postSync
   image:
-    repository: curlimages/curl
+    repository: docker.io/curlimages/curl
     tag: 8.17.0
   # 送る回数。1回でも 2xx 以外が返れば exit 1
   requests: 20
@@ -28,6 +28,22 @@ podinfo:
     enabled: false
   serviceAccount:
     enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+  # podinfo が書き込むのは emptyDir の /data だけなので、ルートファイルシステムは読み取り専用にできる
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    runAsNonRoot: true
+    # イメージのユーザーは名前（app）なので、uid を数値で渡さないと kubelet が非 root と判断できない
+    runAsUser: 100
+    capabilities:
+      drop:
+        - ALL
   faults:
     # true にすると podinfo が --random-error 付きで起動し、一部のリクエストに 4xx/5xx を返す
     error: false

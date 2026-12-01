@@ -53,11 +53,30 @@ jobs:
           mkdir .policies
           kustomize build policies | tee .policies/kyverno-policies.yaml
 
+      # ValidatingPolicy の namespaceObject は、CLI ではクラスターから引けず null になり、
+      # namespaceObject を読むポリシー（disallow-default-namespace など）が error になる。
+      # 変更したディレクトリ（apps/<namespace>/<release>）の namespace を値ファイルで渡す
+      - name: Make kyverno values
+        env:
+          CHANGED_DIR: ${{ inputs.changed-dir }}
+        run: |
+          ns=$(echo "$CHANGED_DIR" | cut -d/ -f2)
+          cat <<EOF | tee /tmp/kyverno-values.yaml
+          apiVersion: cli.kyverno.io/v1alpha1
+          kind: Values
+          namespaces:
+            - apiVersion: v1
+              kind: Namespace
+              metadata:
+                name: ${ns}
+          EOF
+
       - name: kyverno apply (table)
         run: |
           kyverno apply \
           .policies/kyverno-policies.yaml \
           --continue-on-fail \
+          --values-file /tmp/kyverno-values.yaml \
           --table \
           --resource ${{ inputs.artifact-dl-path }} || true
 
@@ -66,6 +85,7 @@ jobs:
           kyverno apply \
           .policies/kyverno-policies.yaml \
           --continue-on-fail \
+          --values-file /tmp/kyverno-values.yaml \
           --detailed-results \
           --resource ${{ inputs.artifact-dl-path }} || true
 
@@ -79,6 +99,7 @@ jobs:
           kyverno apply \
           .policies/kyverno-policies.yaml \
           --continue-on-fail \
+          --values-file /tmp/kyverno-values.yaml \
           --policy-report \
           --output-format json \
           --output-dir /tmp/mutated-generated \
@@ -97,6 +118,7 @@ jobs:
           kyverno apply \
           .policies/kyverno-policies.yaml \
           --continue-on-fail \
+          --values-file /tmp/kyverno-values.yaml \
           --policy-report \
           --output-format json \
           --output-dir /tmp/mutated-generated-main \
