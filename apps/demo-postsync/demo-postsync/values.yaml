@@ -1,3 +1,4 @@
+# 確認用（PR #1510 の kyverno のジョブを走らせるため。merge しない）
 smokeTest:
   mode: postSync
 
