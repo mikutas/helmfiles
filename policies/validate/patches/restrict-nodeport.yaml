@@ -4,3 +4,12 @@ metadata:
   name: restrict-nodeport
   annotations:
     policies.kyverno.io/category: Security
+spec:
+  validations:
+    # 上流の式は spec.type を必須として読むため、type を書いていない Service（API サーバーが ClusterIP を入れる）を
+    # マニフェストのまま評価すると "no such key: type" の error になる。type がなければ ClusterIP とみなす。
+    # 上流の修正（https://github.com/kyverno/policies/pull/1581）がマージされたら、この上書きを外す
+    - expression: >-
+        'service-type:NodePort' in exceptions.allowedValues ||
+        object.spec.?type.orValue('ClusterIP') != 'NodePort'
+      message: Services of type NodePort are not allowed.
