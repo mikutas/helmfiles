@@ -131,4 +131,27 @@ jobs:
         run: |
           jq -n -r --arg dir "$CHANGED_DIR" \
             --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
-            -f .github/kyverno-summary.jq >> "$GITHUB_STEP_SUMMARY"
+            -f .github/kyverno-summary.jq > /tmp/kyverno-summary.md
+          cat /tmp/kyverno-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      # ジョブのサマリーと同じ表を、別の check run の本文（output.summary）にも置く。
+      # ジョブのサマリーは API で読めないので、check-runs の API で読めるようにするため。
+      # PR の画面に出るよう、merge 用のコミットではなく PR の head に付ける
+      - name: Report to check run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGED_DIR: ${{ inputs.changed-dir }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # summary は 65535 字まで。超えそうなら切り詰め、ジョブのサマリーを見るよう書き足す
+          if [ "$(wc -c < /tmp/kyverno-summary.md)" -gt 60000 ]; then
+            { head -c 60000 /tmp/kyverno-summary.md; printf '\n\n（長いので切り詰めた。全文はジョブのサマリーを見る）\n'; } > /tmp/kyverno-check.md
+          else
+            cp /tmp/kyverno-summary.md /tmp/kyverno-check.md
+          fi
+          title=$(grep -m1 '^PR で増えた違反 ' /tmp/kyverno-summary.md || echo 'レポートなし')
+          jq -n --rawfile summary /tmp/kyverno-check.md \
+            --arg name "kyverno report ($CHANGED_DIR)" --arg sha "$HEAD_SHA" --arg title "$title" \
+            '{name: $name, head_sha: $sha, status: "completed", conclusion: "neutral",
+              output: {title: $title, summary: $summary}}' |
+          gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - --jq '.html_url'
