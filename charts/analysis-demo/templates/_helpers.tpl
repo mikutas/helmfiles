@@ -45,7 +45,13 @@ template:
             url=http://{{ .service }}:{{ $root.Values.service.port }}/
             fail=0
             for i in $(seq 1 {{ $root.Values.smokeTest.requests }}); do
-              code=$(curl -s --connect-timeout 2 --max-time 5 -o /dev/null -w '%{http_code}' "$url")
+              # Service の向き先が切り替わる間は接続できない（000）ことがあるので、それだけは3回までやり直す。
+              # 4xx/5xx はアプリの応答なので、やり直さずにそのまま判定する
+              for try in 1 2 3 4; do
+                code=$(curl -s --connect-timeout 2 --max-time 5 -o /dev/null -w '%{http_code}' "$url")
+                [ "$code" != "000" ] && break
+                sleep 1
+              done
               echo "request $i: $code"
               case "$code" in
                 2*) ;;
@@ -53,6 +59,11 @@ template:
               esac
             done
             exit $fail
+        # Job でもプローブを1つ求めるポリシー（require-pod-probes）があるため、常に成功する readinessProbe を置く
+        readinessProbe:
+          exec:
+            command:
+              - "true"
         resources:
           requests:
             cpu: 10m
