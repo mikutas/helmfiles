@@ -71,24 +71,7 @@ jobs:
                 name: ${ns}
           EOF
 
-      - name: kyverno apply (table)
-        run: |
-          kyverno apply \
-          .policies/kyverno-policies.yaml \
-          --continue-on-fail \
-          --values-file /tmp/kyverno-values.yaml \
-          --table \
-          --resource ${{ inputs.artifact-dl-path }} || true
-
-      - name: kyverno apply
-        run: |
-          kyverno apply \
-          .policies/kyverno-policies.yaml \
-          --continue-on-fail \
-          --values-file /tmp/kyverno-values.yaml \
-          --detailed-results \
-          --resource ${{ inputs.artifact-dl-path }} || true
-
+      # kyverno の出力は、失敗したときの手がかりになるよう、そのままログ（stderr）にも出す。
       # --policy-report の出力から、レポート（1行の JSON）だけを抜き出す。
       # kyverno は Mutation などの表示を改行なしで出し、レポートが同じ行につながることがあるので、
       # 行頭ではなくレポートの先頭から行末までを取る
@@ -104,8 +87,8 @@ jobs:
           --output-format json \
           --output-dir /tmp/mutated-generated \
           --resource ${{ env.ARTIFACT_DL_PATH }} | \
-          grep -oE '\{"kind":"(Cluster)?Report".*' | \
-          tee /tmp/policy-report.json
+          tee /dev/stderr | \
+          grep -oE '\{"kind":"(Cluster)?Report".*' > /tmp/policy-report.json
 
       - name: kyverno apply (json, main)
         run: |
