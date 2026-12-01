@@ -128,7 +128,9 @@ jobs:
       # レポートを check run の本文に置く。表（summary）は人が画面で、JSON（text）はエージェントが API で読む。
       # ジョブのサマリーと違い、check-runs の API で読める。
       # PR の画面に出るよう、merge 用のコミットではなく PR の head に付ける
+      # 報告のためのステップなので、API の失敗（fork からの PR で書き込めない、一時的な失敗など）でジョブを落とさない
       - name: Report to check run
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           CHANGED_DIR: ${{ inputs.changed-dir }}
@@ -140,9 +142,11 @@ jobs:
           jq -n -r --arg dir "$CHANGED_DIR" --arg format json \
             --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
             -f .github/kyverno-summary.jq > /tmp/kyverno-report.json
-          # summary は 65535 字まで。超えそうなら切り詰める。件数は title と text の JSON に残る
+          # summary は 65535 字まで。超えそうなら、文字や行の途中で切らないよう行単位で 60000 バイトまでにする。
+          # 件数は title と text の JSON に残る
           if [ "$(wc -c < /tmp/kyverno-summary.md)" -gt 60000 ]; then
-            { head -c 60000 /tmp/kyverno-summary.md; printf '\n\n（65535 字の上限に合わせて切り詰めた。件数はタイトルと text の JSON にある）\n'; } > /tmp/kyverno-check.md
+            { LC_ALL=C awk '{ n += length($0) + 1; if (n > 60000) exit; print }' /tmp/kyverno-summary.md
+              printf '\n（65535 字の上限に合わせて切り詰めた。件数はタイトルと text の JSON にある）\n'; } > /tmp/kyverno-check.md
           else
             cp /tmp/kyverno-summary.md /tmp/kyverno-check.md
           fi
