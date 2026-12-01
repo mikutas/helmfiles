@@ -105,7 +105,7 @@ releases:
   - name: postgresql
     namespace: argo-workflows
     chart: bitnami/postgresql
-    version: 18.12.30
+    version: 18.12.31
     values:
       - auth:
           database: postgres
