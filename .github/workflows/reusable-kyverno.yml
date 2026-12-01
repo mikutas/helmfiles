@@ -72,6 +72,8 @@ jobs:
           EOF
 
       # kyverno の出力は、失敗したときの手がかりになるよう、そのままログ（stderr）にも出す。
+      # レポートが出なくても（当たるリソースがない、kyverno が失敗した）ステップを落とさず、Job Summary と
+      # Report to check run の「レポートなし」の分岐まで進める
       # --policy-report の出力から、レポート（1行の JSON）だけを抜き出す。
       # kyverno は Mutation などの表示を改行なしで出し、レポートが同じ行につながることがあるので、
       # 行頭ではなくレポートの先頭から行末までを取る
@@ -88,7 +90,7 @@ jobs:
           --output-dir /tmp/mutated-generated \
           --resource ${{ env.ARTIFACT_DL_PATH }} | \
           tee /dev/stderr | \
-          grep -oE '\{"kind":"(Cluster)?Report".*' > /tmp/policy-report.json
+          grep -oE '\{"kind":"(Cluster)?Report".*' > /tmp/policy-report.json || true
 
       - name: kyverno apply (json, main)
         run: |
@@ -126,5 +128,7 @@ jobs:
           title=$(jq -r 'if .report then "PR で増えた違反 \(.new_count) 件、前からある違反 \(.old_count) 件" else "レポートなし" end' /tmp/kyverno-report.json)
           # 状態と結論は送らず、本文だけを書き換える（ジョブの成否は Actions が付ける）
           jq -n --rawfile text /tmp/kyverno-report.json --arg title "$title" \
-            '{output: {title: $title, summary: "\($title)。表はジョブのサマリー、違反は text の JSON にある。", text: $text}}' |
+            '{output: {title: $title, text: $text,
+              summary: (if ($text | fromjson | .report) then "\($title)。表はジョブのサマリー、違反は text の JSON にある。"
+                        else "\($title)。kyverno apply (json) のステップのログを見る。" end)}}' |
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$JOB_CHECK_RUN_ID" --input - --jq '.output.title'
