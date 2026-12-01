@@ -34,8 +34,6 @@ spec:
       kind: Ingress
     - group: argoproj.io
       kind: Rollout
-    - group: odigos.io
-      kind: '*'
   roles:
     - name: developer
       groups:

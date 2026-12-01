@@ -82,8 +82,7 @@
     {
       "matchPackageNames": [
         "/argo-workflows/",
-        "/goldilocks/",
-        "/odigos/"
+        "/goldilocks/"
       ],
       "matchUpdateTypes": [
         "minor",

@@ -2,7 +2,6 @@ projects:
   - name: demo
     namespaces:
       - default
-      - odigos-system
       - podinfo
       - prometheus
       - promethues # typo直るまで
