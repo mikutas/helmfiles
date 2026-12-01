@@ -1,8 +1,8 @@
-# reusable-kyverno.yml の「Report to check run」用。kyverno apply --policy-report --output-format json の出力を、
-# PR で増えた違反と前からある違反に分けて、check run の本文にする。
-# 既定では Markdown の表（output.summary 用。人が画面で読む）を出す。
+# reusable-kyverno.yml の「Job Summary」と「Report to check run」用。kyverno apply --policy-report --output-format json の出力を、
+# PR で増えた違反と前からある違反に分ける。
+# 既定では Markdown の表（ジョブのサマリー用。人が画面で読む）を出す。
 # Markdown では、PR 側のレポートがなければその旨だけを、main 側がなければ注記を出す。
-# --arg format json を足すと、同じ分け方の違反を、加工しない JSON（output.text 用。エージェントが API で読む）で出す。
+# --arg format json を足すと、同じ分け方の違反を、加工しない JSON（ジョブの check run の output.text 用。エージェントが API で読む）で出す。
 # 形は {dir, report, base_report, new_count, old_count, new, old}。PR 側のレポートがなければ {dir, report: false} だけ、
 # main 側がなければ base_report が false。text も 65535 字までなので、UTF-8 で 60000 バイトを超えるなら
 # old を、まだ超えるなら new も省き（null にし）、件数だけを残す。

@@ -107,12 +107,6 @@ jobs:
           grep -oE '\{"kind":"(Cluster)?Report".*' | \
           tee /tmp/policy-report.json
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.replace-slash.outputs.name }}_kyverno
-          path: |
-            /tmp/policy-report.json
-
       - name: kyverno apply (json, main)
         run: |
           kyverno apply \
@@ -125,9 +119,16 @@ jobs:
           --resource .manifest-main | \
           grep -oE '\{"kind":"(Cluster)?Report".*' > /tmp/policy-report-main.json || true
 
-      # レポートを、このジョブ自身の check run の本文に書き込む。表（summary）は人が画面で、JSON（text）はエージェントが API で読む。
-      # ジョブのサマリーと違い、check-runs の API で読める。別の check run を作ると、同じコミットの別のワークフロー
-      # （linkerd-check など）の下に並ぶことがあるので、ジョブ自身の check run に書く
+      - name: Job Summary
+        env:
+          CHANGED_DIR: ${{ inputs.changed-dir }}
+        run: |
+          jq -n -r --arg dir "$CHANGED_DIR" \
+            --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
+            -f .github/kyverno-summary.jq >> "$GITHUB_STEP_SUMMARY"
+
+      # 違反の JSON を、このジョブ自身の check run の本文（text）に書き込む。エージェントが check-runs の API で読む。
+      # 人はジョブのサマリーの表を読むので、summary には件数と案内だけを置く（summary は省けない）。
       # 報告のためのステップなので、API の失敗（fork からの PR で書き込めない、一時的な失敗など）でジョブを落とさない
       - name: Report to check run
         continue-on-error: true
@@ -136,22 +137,11 @@ jobs:
           CHANGED_DIR: ${{ inputs.changed-dir }}
           JOB_CHECK_RUN_ID: ${{ job.check_run_id }}
         run: |
-          jq -n -r --arg dir "$CHANGED_DIR" \
-            --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
-            -f .github/kyverno-summary.jq > /tmp/kyverno-summary.md
           jq -n -r --arg dir "$CHANGED_DIR" --arg format json \
             --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
             -f .github/kyverno-summary.jq > /tmp/kyverno-report.json
-          # summary は 65535 字まで。超えそうなら、文字や行の途中で切らないよう行単位で 60000 バイトまでにする。
-          # 件数は title と text の JSON に残る
-          if [ "$(wc -c < /tmp/kyverno-summary.md)" -gt 60000 ]; then
-            { LC_ALL=C awk '{ n += length($0) + 1; if (n > 60000) exit; print }' /tmp/kyverno-summary.md
-              printf '\n（65535 字の上限に合わせて切り詰めた。件数はタイトルと text の JSON にある）\n'; } > /tmp/kyverno-check.md
-          else
-            cp /tmp/kyverno-summary.md /tmp/kyverno-check.md
-          fi
-          title=$(grep -m1 '^PR で増えた違反 ' /tmp/kyverno-summary.md || echo 'レポートなし')
+          title=$(jq -r 'if .report then "PR で増えた違反 \(.new_count) 件、前からある違反 \(.old_count) 件" else "レポートなし" end' /tmp/kyverno-report.json)
           # 状態と結論は送らず、本文だけを書き換える（ジョブの成否は Actions が付ける）
-          jq -n --rawfile summary /tmp/kyverno-check.md --rawfile text /tmp/kyverno-report.json --arg title "$title" \
-            '{output: {title: $title, summary: $summary, text: $text}}' |
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$JOB_CHECK_RUN_ID" --input - --jq '.html_url'
+          jq -n --rawfile text /tmp/kyverno-report.json --arg title "$title" \
+            '{output: {title: $title, summary: "\($title)。表はジョブのサマリー、違反は text の JSON にある。", text: $text}}' |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$JOB_CHECK_RUN_ID" --input - --jq '.output.title'
