@@ -125,16 +125,16 @@ jobs:
           --resource .manifest-main | \
           grep -oE '\{"kind":"(Cluster)?Report".*' > /tmp/policy-report-main.json || true
 
-      # レポートを check run の本文に置く。表（summary）は人が画面で、JSON（text）はエージェントが API で読む。
-      # ジョブのサマリーと違い、check-runs の API で読める。
-      # PR の画面に出るよう、merge 用のコミットではなく PR の head に付ける
+      # レポートを、このジョブ自身の check run の本文に書き込む。表（summary）は人が画面で、JSON（text）はエージェントが API で読む。
+      # ジョブのサマリーと違い、check-runs の API で読める。別の check run を作ると、同じコミットの別のワークフロー
+      # （linkerd-check など）の下に並ぶことがあるので、ジョブ自身の check run に書く
       # 報告のためのステップなので、API の失敗（fork からの PR で書き込めない、一時的な失敗など）でジョブを落とさない
       - name: Report to check run
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           CHANGED_DIR: ${{ inputs.changed-dir }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          JOB_CHECK_RUN_ID: ${{ job.check_run_id }}
         run: |
           jq -n -r --arg dir "$CHANGED_DIR" \
             --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
@@ -151,8 +151,7 @@ jobs:
             cp /tmp/kyverno-summary.md /tmp/kyverno-check.md
           fi
           title=$(grep -m1 '^PR で増えた違反 ' /tmp/kyverno-summary.md || echo 'レポートなし')
-          jq -n --rawfile summary /tmp/kyverno-check.md --rawfile text /tmp/kyverno-report.json \
-            --arg name "kyverno report ($CHANGED_DIR)" --arg sha "$HEAD_SHA" --arg title "$title" \
-            '{name: $name, head_sha: $sha, status: "completed", conclusion: "neutral",
-              output: {title: $title, summary: $summary, text: $text}}' |
-          gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - --jq '.html_url'
+          # 状態と結論は送らず、本文だけを書き換える（ジョブの成否は Actions が付ける）
+          jq -n --rawfile summary /tmp/kyverno-check.md --rawfile text /tmp/kyverno-report.json --arg title "$title" \
+            '{output: {title: $title, summary: $summary, text: $text}}' |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$JOB_CHECK_RUN_ID" --input - --jq '.html_url'
