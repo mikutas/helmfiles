@@ -22,6 +22,8 @@ smoke test の Job の spec。PostSync フックと AnalysisTemplate で同じ�
 {{- define "analysis-demo.smokeTestJobSpec" -}}
 {{- $root := .root -}}
 backoffLimit: 0
+# 接続が止まったときに sync や AnalysisRun が Running のまま残らないよう、上限を置く
+activeDeadlineSeconds: 300
 template:
   metadata:
     labels:
@@ -43,7 +45,7 @@ template:
             url=http://{{ .service }}:{{ $root.Values.service.port }}/
             fail=0
             for i in $(seq 1 {{ $root.Values.smokeTest.requests }}); do
-              code=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+              code=$(curl -s --connect-timeout 2 --max-time 5 -o /dev/null -w '%{http_code}' "$url")
               echo "request $i: $code"
               case "$code" in
                 2*) ;;

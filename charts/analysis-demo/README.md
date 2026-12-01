@@ -13,6 +13,7 @@ Rollout の steps は `setWeight: 20` → `pause: 30s` →（`demo-analysis` だ
 
 - Argo CD（`apps/argo-cd`）と Argo Rollouts（`apps/argo-rollouts`）が入っている。
 - 両方の Application は自動 sync を切ってある。sync は手で行う。
+- Rollout の step と AnalysisRun は、Argo CD に入っている rollout-extension の Rollout の画面で見る。
 
 ## 手順
 
