@@ -1,0 +1,8 @@
+smokeTest:
+  mode: postSync
+
+podinfo:
+  fullnameOverride: demo-postsync
+  faults:
+    # 壊れた版を流すときは true にして sync する
+    error: false

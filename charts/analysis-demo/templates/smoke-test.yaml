@@ -1,0 +1,30 @@
+{{- $name := include "analysis-demo.podinfoName" . -}}
+{{- if eq .Values.smokeTest.mode "postSync" }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-smoke-test
+  labels:
+    {{- include "analysis-demo.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  {{- include "analysis-demo.smokeTestJobSpec" (dict "root" . "service" (printf "%s-stable" $name)) | nindent 2 }}
+{{- else if eq .Values.smokeTest.mode "analysis" }}
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ $name }}-smoke-test
+  labels:
+    {{- include "analysis-demo.labels" . | nindent 4 }}
+spec:
+  metrics:
+    - name: smoke-test
+      provider:
+        job:
+          spec:
+            {{- include "analysis-demo.smokeTestJobSpec" (dict "root" . "service" (printf "%s-canary" $name)) | nindent 12 }}
+{{- else }}
+{{- fail "smokeTest.mode must be postSync or analysis" }}
+{{- end }}

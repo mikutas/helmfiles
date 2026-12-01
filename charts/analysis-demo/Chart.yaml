@@ -1,0 +1,9 @@
+apiVersion: v2
+name: analysis-demo
+description: PostSync フックの smoke test と Argo Rollouts の Analysis を比べるデモ
+type: application
+version: 0.1.0
+dependencies:
+  - name: podinfo
+    repository: oci://ghcr.io/stefanprodan/charts
+    version: 6.15.0

@@ -1,0 +1,8 @@
+smokeTest:
+  mode: analysis
+
+podinfo:
+  fullnameOverride: demo-analysis
+  faults:
+    # 壊れた版を流すときは true にして sync する
+    error: false

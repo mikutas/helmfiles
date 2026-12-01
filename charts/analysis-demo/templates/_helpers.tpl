@@ -1,0 +1,66 @@
+{{/*
+podinfo サブチャートの fullname。Deployment の名前とセレクターのラベルに使われる
+*/}}
+{{- define "analysis-demo.podinfoName" -}}
+{{- required "podinfo.fullnameOverride is required" .Values.podinfo.fullnameOverride }}
+{{- end }}
+
+{{- define "analysis-demo.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "analysis-demo.podinfoName" . }}
+{{- end }}
+
+{{- define "analysis-demo.labels" -}}
+{{ include "analysis-demo.selectorLabels" . }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
+{{- end }}
+
+{{/*
+smoke test の Job の spec。PostSync フックと AnalysisTemplate で同じものを使い、当てる Service だけを変える
+引数: (dict "root" $ "service" "<Service 名>")
+*/}}
+{{- define "analysis-demo.smokeTestJobSpec" -}}
+{{- $root := .root -}}
+backoffLimit: 0
+template:
+  metadata:
+    labels:
+      app.kubernetes.io/name: {{ include "analysis-demo.podinfoName" $root }}-smoke-test
+  spec:
+    restartPolicy: Never
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 100
+      seccompProfile:
+        type: RuntimeDefault
+    containers:
+      - name: smoke-test
+        image: "{{ $root.Values.smokeTest.image.repository }}:{{ $root.Values.smokeTest.image.tag }}"
+        command:
+          - sh
+          - -c
+          - |
+            url=http://{{ .service }}:{{ $root.Values.service.port }}/
+            fail=0
+            for i in $(seq 1 {{ $root.Values.smokeTest.requests }}); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+              echo "request $i: $code"
+              case "$code" in
+                2*) ;;
+                *) fail=1 ;;
+              esac
+            done
+            exit $fail
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+{{- end }}

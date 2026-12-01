@@ -1,0 +1,32 @@
+{{- $name := include "analysis-demo.podinfoName" . -}}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "analysis-demo.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "analysis-demo.selectorLabels" . | nindent 6 }}
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $name }}
+  strategy:
+    canary:
+      stableService: {{ $name }}-stable
+      canaryService: {{ $name }}-canary
+      steps:
+        - setWeight: 20
+        - pause:
+            duration: 30s
+        {{- if eq .Values.smokeTest.mode "analysis" }}
+        - analysis:
+            templates:
+              - templateName: {{ $name }}-smoke-test
+        {{- end }}
+        - setWeight: 60
+        - pause:
+            duration: 30s
