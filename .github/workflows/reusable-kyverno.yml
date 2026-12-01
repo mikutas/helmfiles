@@ -135,6 +135,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANGED_DIR: ${{ inputs.changed-dir }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          JOB_CHECK_RUN_ID: ${{ job.check_run_id }}
         run: |
           jq -n -r --arg dir "$CHANGED_DIR" \
             --slurpfile pr /tmp/policy-report.json --slurpfile base /tmp/policy-report-main.json \
@@ -151,8 +152,14 @@ jobs:
             cp /tmp/kyverno-summary.md /tmp/kyverno-check.md
           fi
           title=$(grep -m1 '^PR で増えた違反 ' /tmp/kyverno-summary.md || echo 'レポートなし')
-          jq -n --rawfile summary /tmp/kyverno-check.md --rawfile text /tmp/kyverno-report.json \
-            --arg name "kyverno report ($CHANGED_DIR)" --arg sha "$HEAD_SHA" --arg title "$title" \
-            '{name: $name, head_sha: $sha, status: "completed", conclusion: "neutral",
-              output: {title: $title, summary: $summary, text: $text}}' |
-          gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - --jq '.html_url'
+          # このジョブ自身の check run を探す。job.check_run_id があればそれを、なければ jobs の API で探す
+          id="$JOB_CHECK_RUN_ID"
+          echo "job.check_run_id=[$id]"
+          if [ -z "$id" ]; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+              --jq --arg dir "$CHANGED_DIR" '.jobs[] | select(.name | contains("(" + $dir + ")") and endswith("/ kyverno")) | .check_run_url | split("/") | last' | head -1)
+          fi
+          echo "check run id=[$id]"
+          jq -n --rawfile summary /tmp/kyverno-check.md --rawfile text /tmp/kyverno-report.json --arg title "$title" \
+            '{output: {title: $title, summary: $summary, text: $text}}' |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$id" --input - --jq '{id, name, status, title: .output.title}'
