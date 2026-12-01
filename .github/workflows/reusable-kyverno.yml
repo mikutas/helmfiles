@@ -157,7 +157,7 @@ jobs:
           echo "job.check_run_id=[$id]"
           if [ -z "$id" ]; then
             id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
-              --jq --arg dir "$CHANGED_DIR" '.jobs[] | select(.name | contains("(" + $dir + ")") and endswith("/ kyverno")) | .check_run_url | split("/") | last' | head -1)
+              --jq '.jobs[] | select((.name | contains("(" + env.CHANGED_DIR + ")")) and (.name | endswith("/ kyverno"))) | .check_run_url | split("/") | last' | head -1)
           fi
           echo "check run id=[$id]"
           jq -n --rawfile summary /tmp/kyverno-check.md --rawfile text /tmp/kyverno-report.json --arg title "$title" \
