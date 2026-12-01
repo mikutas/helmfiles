@@ -1,0 +1,6 @@
+releases:
+  - name: demo-analysis
+    namespace: demo-analysis
+    chart: ../../../charts/analysis-demo
+    values:
+      - values.yaml

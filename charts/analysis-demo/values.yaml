@@ -1,0 +1,33 @@
+# Rollout のレプリカ数。setWeight の比率はレプリカ数で作る（trafficRouting は使わない）
+replicaCount: 5
+
+service:
+  port: 9898
+
+# smoke test をどこで流すか
+# - postSync: Argo CD の PostSync フックの Job で流し、stableService に当てる
+# - analysis: Rollout の analysis ステップで、AnalysisTemplate の Job プロバイダとして流し、canaryService に当てる
+smokeTest:
+  mode: postSync
+  image:
+    repository: curlimages/curl
+    tag: 8.17.0
+  # 送る回数。1回でも 2xx 以外が返れば exit 1
+  requests: 20
+
+# dependency
+# Deployment は Rollout の workloadRef から参照するだけなので、replicaCount は 0 にする
+podinfo:
+  fullnameOverride: ""
+  replicaCount: 0
+  hpa:
+    enabled: false
+  ingress:
+    enabled: false
+  service:
+    enabled: false
+  serviceAccount:
+    enabled: true
+  faults:
+    # true にすると podinfo が --random-error 付きで起動し、一部のリクエストに 4xx/5xx を返す
+    error: false

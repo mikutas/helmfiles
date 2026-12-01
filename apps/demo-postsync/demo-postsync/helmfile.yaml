@@ -1,0 +1,6 @@
+releases:
+  - name: demo-postsync
+    namespace: demo-postsync
+    chart: ../../../charts/analysis-demo
+    values:
+      - values.yaml

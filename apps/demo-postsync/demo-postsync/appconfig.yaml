@@ -1,0 +1,5 @@
+ignoreDifferences: []
+syncPolicy:
+  # デモの中で sync の時機を選ぶため、自動 sync は切る
+  automated:
+    enabled: false
