@@ -25,9 +25,10 @@ Rollout の steps は `setWeight: 20` → `pause: 30s` →（`demo-analysis` だ
 
 ## 手順
 
-1. 正常な版を入れる。
+1. 正常な版を入れる。前回のデモで手順3を飛ばしていても正常な版になるよう、先に `FAULTS_ERROR` を外す（付いていなければ何もしない）。
 
    ```sh
+   for app in demo-postsync demo-analysis; do argocd app unset "$app" --plugin-env FAULTS_ERROR; done
    argocd app sync demo-postsync demo-analysis --async
    ```
 
