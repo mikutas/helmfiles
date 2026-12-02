@@ -14,6 +14,9 @@ spec:
         revision: {{ .Values.admin.targetRevision }}
         files:
           - path: apps/*/*/appconfig.yaml
+          # デモは demo.yaml の ApplicationSet が作る
+          - path: apps/demo-*/*/appconfig.yaml
+            exclude: true
   template:
     metadata:
       annotations:

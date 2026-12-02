@@ -12,6 +12,7 @@ Rollout の steps は `setWeight: 20` → `pause: 30s` →（`demo-analysis` だ
 ## 前提
 
 - Argo CD（`apps/argo-cd`）と Argo Rollouts（`apps/argo-rollouts`）が入っている。
+- 両方の Application は、`apps/demo-*` を拾うデモ用の ApplicationSet（`charts/appsets/templates/demo.yaml`）が作る。作成だけ（create-only）なので、作ったあとに `argocd app set` で変えた spec は戻されない。
 - 両方の Application は自動 sync を切ってある。sync は手で行う。
 - `argocd` CLI でログインしてある（`just argocd-login`）。
 - Rollout の step と AnalysisRun は、Argo CD に入っている rollout-extension の Rollout の画面で見る。

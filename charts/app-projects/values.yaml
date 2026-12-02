@@ -6,6 +6,8 @@ projects:
       - prometheus
       - promethues # typo直るまで
       - tracing
+      - demo-postsync
+      - demo-analysis
     groups:
       - demo
     sourceRepos:

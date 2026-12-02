@@ -1,0 +1,54 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  name: demo
+  namespace: {{ .Release.Namespace }}
+spec:
+  # 作ったあとの Application はコントローラーが書き換えない。デモの中で spec を人が変えてよい（argocd app set など）。
+  # テンプレートの変更は、すでにある Application には反映されない。反映するには Application を消して作り直す。
+  syncPolicy:
+    applicationsSync: create-only
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: {{ .Values.admin.repoURL }}
+        revision: {{ .Values.admin.targetRevision }}
+        files:
+          - path: apps/demo-*/*/appconfig.yaml
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/manifest-generate-paths: .;../../../charts
+      name: {{ "'{{.path.basename}}'" }}
+    spec:
+      project: demo
+      source:
+        path: {{ "'{{.path.path}}'" }}
+        repoURL: {{ .Values.admin.repoURL }}
+        targetRevision: {{ .Values.admin.targetRevision }}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: {{ "'{{index .path.segments 1}}'" }}
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+  templatePatch: |
+    spec:
+      {{ "{{- with .ignoreDifferences }}" }}
+      ignoreDifferences:
+        {{ "{{- toYaml . | nindent 8 }}" }}
+      {{ "{{- end }}" }}
+      syncPolicy:
+        automated:
+          enabled: {{ "{{ .syncPolicy.automated.enabled }}" }}
+        {{ "{{- with get .syncPolicy \"managedNamespaceMetadata\" }}" }}
+        managedNamespaceMetadata:
+          {{ "{{- toYaml . | nindent 10 }}" }}
+        {{ "{{- end }}" }}
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
