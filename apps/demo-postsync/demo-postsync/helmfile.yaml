@@ -4,4 +4,4 @@ releases:
     chart: ../../../charts/analysis-demo
     values:
       - values.yaml
-      - ../../../charts/analysis-demo/faults.yaml.gotmpl
+      - faults.yaml.gotmpl
