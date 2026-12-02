@@ -6,8 +6,7 @@ metadata:
   name: demo
   namespace: {{ .Release.Namespace }}
 spec:
-  # 作ったあとの Application はコントローラーが書き換えない。デモの中で spec を人が変えてよい（argocd app set など）。
-  # テンプレートの変更は、すでにある Application には反映されない。反映するには Application を消して作り直す。
+  # テンプレートの変更は、すでにある Application には反映されない（消すと作り直される）
   syncPolicy:
     applicationsSync: create-only
   goTemplate: true

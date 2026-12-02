@@ -21,5 +21,4 @@
 .idea/
 *.tmproj
 .vscode/
-# helmfile から値ファイルとして読むもので、チャートには含めない
 faults.yaml.gotmpl
