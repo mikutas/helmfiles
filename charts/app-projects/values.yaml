@@ -4,7 +4,6 @@ projects:
       - default
       - podinfo
       - prometheus
-      - promethues # typo直るまで
       - tracing
       - demo-postsync
       - demo-analysis
