@@ -19,7 +19,7 @@ Rollout の steps は `setWeight: 20` → `pause: 30s` →（`demo-analysis` だ
 
 ## 壊れた版の選び方
 
-壊れた版を流すかは、git ではなく Application の plugin env `FAULTS_ERROR` で選ぶ。デモのたびに values を書き換えて push しなくて済むようにするため。helmfile は `faults.yaml.gotmpl` でこの値を読み、`"true"` のときだけ `podinfo.faults.error` を true にする。podinfo は `--random-error` 付きで起動し、一部のリクエストに 4xx/5xx を返す。
+壊れた版を流すかは、git ではなく Application の plugin env `FAULTS_ERROR` で選ぶ。デモのたびに values を書き換えて push しなくて済むようにするため。helmfile は各 Application のディレクトリ（`apps/demo-*/demo-*/`）の `faults.yaml.gotmpl` でこの値を読み、`"true"` のときだけ `podinfo.faults.error` を true にする。podinfo は `--random-error` 付きで起動し、一部のリクエストに 4xx/5xx を返す。
 
 壊れた版を選んでいるあいだは、その状態が git ではなく Application に載る。デモを終えたら手順3で外す。
 
