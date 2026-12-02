@@ -1,0 +1,6 @@
+# 壊れた版を流すかを、Application の plugin env（FAULTS_ERROR）で選ぶ。
+# Argo CD は plugin env を ARGOCD_ENV_ を付けて helmfile に渡す。
+# 値が "true" のときだけ壊れた版になり、未設定なら正常な版になる。
+podinfo:
+  faults:
+    error: {{ eq (env "ARGOCD_ENV_FAULTS_ERROR") "true" }}
