@@ -11,7 +11,7 @@ smokeTest:
   mode: postSync
   image:
     repository: docker.io/curlimages/curl
-    tag: 8.17.0
+    tag: 8.23.0
   # 送る回数。1回でも 2xx 以外が返れば exit 1
   requests: 20
 
