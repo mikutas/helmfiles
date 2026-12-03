@@ -47,8 +47,7 @@ jobs:
             for f in apps/*/*/helmfile.yaml*; do
               [ -e "$f" ] || continue
               app_dir=$(dirname "$f")
-              # `chart: x` と `- chart: x` の両方を拾う
-              sed -nE 's/^[[:space:]]*(-[[:space:]]+)?chart:[[:space:]]*//p' "$f" | tr -d "\"'" | awk '{print $1}' | while IFS= read -r chart; do
+              sed -n 's/^[[:space:]]*chart:[[:space:]]*//p' "$f" | tr -d "\"'" | while IFS= read -r chart; do
                 [[ "$chart" == ../* ]] || continue
                 shared=$(realpath -m --relative-to=. "$app_dir/$chart")
                 for d in "${shared_changed[@]}"; do

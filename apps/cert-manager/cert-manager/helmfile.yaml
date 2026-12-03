@@ -3,15 +3,15 @@ repositories:
     url: https://charts.jetstack.io
 
 releases:
-  - chart: jetstack/cert-manager
-    name: cert-manager
+  - name: cert-manager
+    chart: jetstack/cert-manager
     namespace: cert-manager
     version: v1.21.3
     values:
       - values.yaml
 
-  - chart: ../../../charts/linkerd-tls-credentials
-    name: linkerd-tls-credentials
+  - name: linkerd-tls-credentials
+    chart: ../../../charts/linkerd-tls-credentials
     namespace: cert-manager
     values:
       - createTrustAnchor: true
