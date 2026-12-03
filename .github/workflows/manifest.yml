@@ -6,7 +6,7 @@ jobs:
   gen-matrix:
     runs-on: ubuntu-latest
     outputs:
-      changed-dirs: ${{ steps.changed-files.outputs.all_changed_and_modified_files }}
+      changed-dirs: ${{ steps.resolve.outputs.changed-dirs || steps.changed-files.outputs.all_changed_and_modified_files }}
     steps:
       - name: Get whether release-name dir changed
         id: changed-files
@@ -19,10 +19,53 @@ jobs:
           files: |
             apps/**
 
+      - name: Get changed shared dirs
+        id: shared-changed-dirs
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          dir_names: "true"
+          matrix: "true"
+          files: |
+            charts/**
+            policies/**
+
+      # changed-files が API で差分を取るよう、checkout はその後に置く
+      - if: steps.shared-changed-dirs.outputs.any_modified == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # charts/ と policies/ の変更を、helmfile の chart: でそこを参照するアプリのディレクトリに置き換えて足す
+      - if: steps.shared-changed-dirs.outputs.any_modified == 'true'
+        id: resolve
+        env:
+          CHANGED_DIRS: ${{ steps.changed-files.outputs.all_changed_and_modified_files }}
+          SHARED_CHANGED_DIRS: ${{ steps.shared-changed-dirs.outputs.all_changed_and_modified_files }}
+        run: |
+          mapfile -t shared_changed < <(jq -r '.[]' <<< "$SHARED_CHANGED_DIRS")
+          dependents=$(
+            for f in apps/*/*/helmfile.yaml*; do
+              [ -e "$f" ] || continue
+              app_dir=$(dirname "$f")
+              # `chart: x` と `- chart: x` の両方を拾う
+              sed -nE 's/^[[:space:]]*(-[[:space:]]+)?chart:[[:space:]]*//p' "$f" | tr -d "\"'" | awk '{print $1}' | while IFS= read -r chart; do
+                [[ "$chart" == ../* ]] || continue
+                shared=$(realpath -m --relative-to=. "$app_dir/$chart")
+                for d in "${shared_changed[@]}"; do
+                  if [[ "$d" == "$shared" || "$d" == "$shared"/* ]]; then echo "$app_dir"; break; fi
+                done
+              done
+            done
+          )
+          changed_dirs=$(jq -c --arg deps "$dependents" '. + ($deps | split("\n") | map(select(. != ""))) | unique' <<< "$CHANGED_DIRS")
+          echo "changed-dirs=$changed_dirs" >> "$GITHUB_OUTPUT"
+
       # debug
       - name: List all changed dirs
+        env:
+          CHANGED_DIRS: ${{ steps.resolve.outputs.changed-dirs || steps.changed-files.outputs.all_changed_and_modified_files }}
         run: |
-          echo '${{ steps.changed-files.outputs.all_changed_and_modified_files }}' | jq
+          jq <<< "$CHANGED_DIRS"
 
   diff:
     needs: gen-matrix
