@@ -26,7 +26,9 @@ jobs:
         with:
           fetch-depth: 0
 
-      - run: mkdir ${{ inputs.artifact-dl-path }}
+      - env:
+          ARTIFACT_DL_PATH: ${{ inputs.artifact-dl-path }}
+        run: mkdir -p "$ARTIFACT_DL_PATH"
 
       - id: replace-slash
         run: |
