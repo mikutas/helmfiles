@@ -11,13 +11,21 @@ spec:
       expression: "object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec : (has(object.spec.template) ? object.spec.template.spec : object.spec)"
     - name: allContainers
       expression: "variables.podSpec.containers + variables.podSpec.?initContainers.orValue([]) + variables.podSpec.?ephemeralContainers.orValue([])"
+    # 判定は前方一致（image が entry + '/' で始まる）なので、entry にはパスも書ける。
+    # ghcr.io は誰でも push できる共有のレジストリなので、全体は許可せず、helmfiles で使っている owner だけを許可する。
+    # cr.chaos-mesh.dev は、chaos-mesh のチャートが 2.8.9 から既定で使う、ghcr.io/chaos-mesh のプロキシ（上流の PR #5226）。
     - name: allowed_registries
       expression: |
         [
+          'cr.chaos-mesh.dev',
           'cr.l5d.io',
           'docker.io',
           'ecr-public.aws.com',
-          'ghcr.io',
+          'ghcr.io/chaos-mesh',
+          'ghcr.io/dexidp',
+          'ghcr.io/helmfile',
+          'ghcr.io/kyverno',
+          'ghcr.io/stefanprodan',
           'public.ecr.aws',
           'quay.io',
           'reg.kyverno.io',
