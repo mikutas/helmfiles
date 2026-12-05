@@ -18,7 +18,6 @@ spec:
           'cr.l5d.io',
           'docker.io',
           'ecr-public.aws.com',
-          'ghcr.io/chaos-mesh',
           'ghcr.io/dexidp',
           'ghcr.io/helmfile',
           'ghcr.io/kyverno',
