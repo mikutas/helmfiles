@@ -131,7 +131,7 @@ repoServer:
           value: /helm-working-dir
         - name: HELM_CONFIG_HOME
           value: /helm-working-dir
-      image: ghcr.io/helmfile/helmfile:v1.8.6
+      image: ghcr.io/helmfile/helmfile:v1.8.7
       name: my-plugin
       # CMP サーバーのソケットができていれば、要求を受けられる状態とみなす
       readinessProbe:
