@@ -103,6 +103,7 @@ configs:
   params:
     "applicationsetcontroller.enable.policy.override": true
     "applicationsetcontroller.policy": create-update
+    "reposerver.plugin.tar.exclusions": .git/**
     "server.insecure": true
   rbac:
     policy.csv: |
