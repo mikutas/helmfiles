@@ -3,6 +3,7 @@ import 'apps/cert-manager/cert-manager/justfile'
 create-cluster:
 	kind create cluster --config kind-config.yaml
 	just sync traefik/traefik
+	just argocd-install
 
 delete-cluster:
 	kind delete cluster --name app-1-cluster
