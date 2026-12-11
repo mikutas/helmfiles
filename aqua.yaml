@@ -7,7 +7,7 @@
 #   require_checksum: true
 registries:
   - type: standard
-    ref: v4.596.0 # renovate: depName=aquaproj/aqua-registry
+    ref: v4.600.0 # renovate: depName=aquaproj/aqua-registry
 packages:
   - name: casey/just@1.59.0
   - name: FairwindsOps/polaris@10.1.7
