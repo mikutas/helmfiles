@@ -6,7 +6,7 @@ releases:
   - name: goldilocks
     namespace: goldilocks
     chart: fairwinds-stable/goldilocks
-    version: 11.3.2
+    version: 11.3.3
     values:
       - dashboard:
           flags:
