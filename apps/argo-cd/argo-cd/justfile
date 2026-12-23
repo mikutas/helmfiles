@@ -1,3 +1,7 @@
 patch-secret:
-	kubectl patch secret -n argo-cd argocd-secret -p="{\"data\":{\"dex.github.clientID\": \"$CLIENT_ID\"}}"
-	kubectl patch secret -n argo-cd argocd-secret -p="{\"data\":{\"dex.github.clientSecret\": \"$CLIENT_SECRET\"}}"
+	@if [ -z "${CLIENT_ID:-}" ] || [ -z "${CLIENT_SECRET:-}" ]; then \
+		echo "patch-secret: skipped because CLIENT_ID or CLIENT_SECRET is not set"; \
+	else \
+		kubectl patch secret -n argo-cd argocd-secret -p="{\"data\":{\"dex.github.clientID\": \"$CLIENT_ID\"}}" && \
+		kubectl patch secret -n argo-cd argocd-secret -p="{\"data\":{\"dex.github.clientSecret\": \"$CLIENT_SECRET\"}}"; \
+	fi
