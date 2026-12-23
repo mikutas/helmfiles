@@ -19,7 +19,7 @@ spec:
   template:
     metadata:
       annotations:
-        argocd.argoproj.io/manifest-generate-paths: .;../../../charts
+        argocd.argoproj.io/manifest-generate-paths: .;../../../charts;../../../gateway-api-crds
       name: {{ "'{{.path.basename}}'" }}
     spec:
       project: admin

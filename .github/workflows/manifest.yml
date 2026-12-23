@@ -28,6 +28,7 @@ jobs:
           files: |
             charts/**
             policies/**
+            gateway-api-crds/**
 
       # changed-files が API で差分を取るよう、checkout はその後に置く
       - if: steps.shared-changed-dirs.outputs.any_modified == 'true'
@@ -35,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # charts/ と policies/ の変更を、helmfile の chart: でそこを参照するアプリのディレクトリに置き換えて足す
+      # charts/、policies/、gateway-api-crds/ の変更を、helmfile の chart: でそこを参照するアプリのディレクトリに置き換えて足す
       - if: steps.shared-changed-dirs.outputs.any_modified == 'true'
         id: resolve
         env:

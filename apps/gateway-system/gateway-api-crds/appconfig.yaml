@@ -1,0 +1,4 @@
+ignoreDifferences: []
+syncPolicy:
+  automated:
+    enabled: false

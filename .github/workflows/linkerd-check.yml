@@ -23,12 +23,8 @@ jobs:
       - name: Install trust-manager
         run: just sync cert-manager/trust-manager
 
-      - name: Transfer Gateway API CRD ownership to linkerd-crds
-        run: |
-          for crd in $(kubectl get crd -o name | grep gateway.networking.k8s.io); do
-            kubectl annotate $crd meta.helm.sh/release-name=linkerd-crds meta.helm.sh/release-namespace=linkerd --overwrite
-            kubectl label $crd app.kubernetes.io/managed-by=Helm --overwrite
-          done
+      - name: Install Gateway API CRDs
+        run: just sync gateway-system/gateway-api-crds
 
       - name: Install linkerd-crds
         run: just sync linkerd/linkerd-crds
