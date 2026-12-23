@@ -58,7 +58,7 @@ jobs:
       # ValidatingPolicy の namespaceObject は、CLI ではクラスターから引けず null になり、
       # namespaceObject を読むポリシー（disallow-default-namespace など）が error になる。
       # 変更したディレクトリ（apps/<namespace>/<release>）の namespace を値ファイルで渡す。
-      # kubernetes.io/metadata.name はクラスターでは自動で付くが CLI では付かず、ないと namespaceSelector の判定がずれる
+      # kubernetes.io/metadata.name はクラスターでは自動で付くが、値ファイルで渡した Namespace には付かず、ないと namespaceSelector の判定がずれる
       - name: Make kyverno values
         env:
           CHANGED_DIR: ${{ inputs.changed-dir }}
