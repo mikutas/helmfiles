@@ -80,6 +80,13 @@
       ]
     },
     {
+      // Gateway API CRD の更新でも linkerd-check を動かす
+      "matchPackageNames": ["kubernetes-sigs/gateway-api"],
+      "addLabels": [
+        "linkerd"
+      ]
+    },
+    {
       "matchPackageNames": [
         "/argo-workflows/",
         "/goldilocks/"
