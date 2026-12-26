@@ -9,7 +9,7 @@ registries:
   - type: standard
     ref: v4.610.0 # renovate: depName=aquaproj/aqua-registry
 packages:
-  - name: casey/just@1.59.0
+  - name: casey/just@1.60.0
   - name: FairwindsOps/polaris@10.1.7
   - name: helm/helm@v4.3.3
   - name: helmfile/helmfile@v1.9.0
