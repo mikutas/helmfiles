@@ -7,6 +7,6 @@ releases:
     namespace: traefik
     createNamespace: true
     chart: traefik/traefik
-    version: 43.3.1
+    version: 43.4.0
     values:
       - values.yaml
