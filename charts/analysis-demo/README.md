@@ -56,6 +56,5 @@ Rollout の steps は `setWeight: 20` → `pause: 30s` →（`demo-analysis` だ
 - sync に `--async` を付けるのは、`argocd app sync` が複数の Application を1つずつ sync して完了を待ち、1つが失敗するとそこで終わるため。付けないと、手順2で `demo-postsync` の PostSync が失敗したところで止まり、`demo-analysis` が sync されない。進み具合は Argo CD の画面で見る。
 - Argo CD は PostSync フックの前に、Rollout が Suspended（pause 中）や Progressing の間は待つ。そのため PostSync は新しい版が stable になってから走る。
 - 手順3の `demo-postsync` は、PostSync の Job が前の版の Pod の終了と重なり、壊れた版の Pod に当たって Failed になることがある。もう一度 sync すると通る。
-- `--random-error` は `/healthz` と `/readyz` にも効くので、プローブが落ちて Pod がまれに再起動・Not Ready になることがある。
 - smoke test は、接続できなかったリクエスト（`000`）だけを3回までやり直す。PostSync の Job は Service の向き先が切り替わった直後に走るので、やり直さないと正常な版でも落ちることがあるため。
 - 手元で描画を確かめるときは、`ARGOCD_ENV_FAULTS_ERROR=true just template demo-postsync/demo-postsync` のように環境変数を付ける。
