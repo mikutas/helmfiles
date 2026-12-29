@@ -1,0 +1,1 @@
+metadata.labels.helm.sh/chart|metadata.labels.app.kubernetes.io/version|metadata.annotations.linkerd.io/created-by|metadata.annotations.linkerd.io/proxy-version|metadata.annotations.checksum|data.tls.crt|data.tls.key|caBundle
